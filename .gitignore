@@ -24,7 +24,9 @@ chat_worker-*.tar
 
 # Temporary files, for example, from tests.
 /tmp/
+__pycache__
 
 # customizations
 /log/
 /config/*.exs
+/config/*.yml

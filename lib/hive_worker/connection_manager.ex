@@ -54,13 +54,6 @@ defmodule HiveWorker.ConnectionManager do
     {:noreply, state}
   end
 
-  # def handle_info({:connection_closed, cause}, state) do
-  #   Lager.info "Connection closed"
-  #   state = %{state | last_error: :connection_closed}
-  #   reconnect_after(@reconnect_timeout)
-  #   {:noreply, state}
-  # end
-
   def handle_info({:connection_error, cause}, state) do
     Lager.info "Connection error"
     state = %{state | last_error: :connection_error}
