@@ -43,10 +43,10 @@ defmodule HiveWorker.PythonBridge do
   end
 
   defp start_python(config) do
+    Lager.info "Starting python model"
     path = [:code.priv_dir(:hive_worker), "python"] |> Path.join()
 
     python = "#{config["conda_env"]}/bin/python"
-    Lager.info "Python: #{python}"
     {:ok, pid} = :python.start([{:python_path, to_charlist(path)}, {:python, to_charlist(python)}])
     ref = Process.monitor(pid)
     :python.call pid, @model_bridge_module, :init_model, [config["model_path"]]
@@ -58,7 +58,8 @@ defmodule HiveWorker.PythonBridge do
     :python.stop(pid)
   end
 
-  def handle_info({:DOWN, _ref, :process, _pid, _cause}, state) do
+  def handle_info({:DOWN, _ref, :process, _pid, cause}, state) do
+    Lager.info "Python model exited: #{cause}"
     state = %{state | pid: nil, ref: nil, current_model: nil}
     {:noreply, state}
   end
