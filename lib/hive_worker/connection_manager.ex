@@ -4,14 +4,14 @@ defmodule HiveWorker.ConnectionManager do
   import Supervisor.Spec
 
   defmodule ConnectionState do
-    defstruct connected: false, connection: nil, last_error: nil
+    defstruct connected: false, connection: nil, last_error: nil, server_address: nil, server_port: nil
   end
 
   @server_name :connection_manager
   @reconnect_timeout 5000
 
-  def start_link() do
-    GenServer.start_link(__MODULE__, :ok, name: @server_name)
+  def start_link(config) do
+    GenServer.start_link(__MODULE__, config, name: @server_name)
   end
 
   def send_msg(msg) do
@@ -22,14 +22,14 @@ defmodule HiveWorker.ConnectionManager do
   # callbacks
   #----------------------------------------------------------------------
 
-  def init(:ok) do
-    state = %ConnectionState{}
+  def init(config) do
+    state = %ConnectionState{server_address: config["server"], server_port: config["port"]}
     state = start_connection(state)
     {:ok, state}
   end
 
   defp start_connection(state) do
-    {:ok, pid} = Task.Supervisor.start_child(HiveWorker.TaskSupervisor, HiveWorker.Connection, :start, [self()])
+    {:ok, pid} = Task.Supervisor.start_child(HiveWorker.TaskSupervisor, HiveWorker.Connection, :start, [self(), state.server_address, state.server_port])
     Process.monitor(pid)
     state = %ConnectionState{connection: pid}
   end

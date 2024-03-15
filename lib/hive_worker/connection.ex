@@ -1,23 +1,20 @@
 defmodule HiveWorker.Connection do
   require Lager
 
-  @server Application.get_env(:hive_worker, :server)
-  @port Application.get_env(:hive_worker, :port)
-
   @watchdog_delay 10000
 
   defstruct manager: nil, last_seen: nil
 
-  def start(manager) do
+  def start(manager, server_address, server_port) do
     Lager.info "Starting #{@server} #{@port} #{@cacert_file}"
     state = %__MODULE__{manager: manager}
-    connect(state)
+    connect(state, server_address, server_port)
   end
 
 
-  defp connect(state) do
+  defp connect(state, server_address, server_port) do
     :ssl.start()
-    case :ssl.connect(@server, @port, [:binary, packet: 2, active: true, reuseaddr: true, verify: :verify_none], :infinity) do
+    case :ssl.connect(String.to_charlist(server_address), server_port, [:binary, packet: 2, active: true, reuseaddr: true, verify: :verify_none], :infinity) do
       {:ok, socket} -> setup_session(socket, state)
       {:error, cause} ->
         Lager.info "Connection Error: #{inspect(cause)}"

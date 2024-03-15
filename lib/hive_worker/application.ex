@@ -11,7 +11,7 @@ defmodule HiveWorker.Application do
 
     children = [
       {Task.Supervisor, name: HiveWorker.TaskSupervisor},
-      %{id: Connection, start: {HiveWorker.ConnectionManager, :start_link, []}},
+      %{id: Connection, start: {HiveWorker.ConnectionManager, :start_link, [config]}},
       %{id: PythonBridge, start: {HiveWorker.PythonBridge, :start_link, [config]}}
     ]
 
