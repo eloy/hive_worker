@@ -31,7 +31,7 @@ defmodule HiveWorker.ConnectionManager do
   defp start_connection(state) do
     {:ok, pid} = Task.Supervisor.start_child(HiveWorker.TaskSupervisor, HiveWorker.Connection, :start, [self(), state.server_address, state.server_port])
     Process.monitor(pid)
-    state = %ConnectionState{connection: pid}
+    state = %{state | connection: pid}
   end
 
   defp reconnect_after(delay) do
