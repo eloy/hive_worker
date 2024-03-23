@@ -57,7 +57,7 @@ def tokenize_with_limits(tokenizer, convo, max_length):
     convo[0]['content'] = system_prompt + convo[0]['content']
 
     formatted_input = tokenizer.apply_chat_template(convo, tokenize=False)
-    encoded = tokenizer(formatted_input, return_tensors='pt').to(device)
+    encoded = tokenizer(formatted_input, return_tensors='pt')
     if len(encoded['input_ids'][0]) <= max_length:
       # print(json.dumps(convo,  indent=2))
       return encoded;
@@ -73,7 +73,7 @@ class MistralModel:
 
   def infer(self, data):
     convo = json.loads(data)
-    encoded = tokenize_with_limits(self.tokenizer, convo, 1024)
+    encoded = tokenize_with_limits(self.tokenizer, convo, 1024).to(device)
 
     outputs = self.model.generate(encoded['input_ids'], attention_mask=encoded['attention_mask'], pad_token_id=self.tokenizer.eos_token_id, max_new_tokens=120, do_sample=True, temperature=0.9, top_k=50, top_p=0.9, num_return_sequences=1)
     response = self.tokenizer.batch_decode(outputs, skip_special_tokens=True, clean_up_tokenization_spaces=False)[0]
