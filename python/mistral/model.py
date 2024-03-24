@@ -6,7 +6,7 @@ MODEL_NAME = "mistralai/Mistral-7B-Instruct-v0.2"
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 system_prompt = "Continua el dialogo con frases cortas usando solo español como si fueras una mujer chateando con un desconocido sin revelar que eres una inteligencia artificial: "
-# system_prompt = "Continua el dialogo con frases cortas usando solo español como si fueras una mujer chateando con un desconocido ocultando siempre que eres una inteligencia artificial y no eres humana:"
+
 def model_factory():
   model = MistralModel()
   return model
@@ -37,9 +37,6 @@ def fix_messages_order(messages):
       current_message = messages[current_index]
       current_index += 1
 
-      if len(clean_messages) == 0 and current_message['role'] != 'user':
-        continue
-
       if last_role and last_role == current_message['role']:
         clean_messages[-1]['content'] += "\n" + current_message['content']
         continue
@@ -54,12 +51,14 @@ def fix_messages_order(messages):
 def tokenize_with_limits(tokenizer, convo, max_length):
   while True:
     convo = fix_messages_order(convo)
-    convo[0]['content'] = system_prompt + convo[0]['content']
+    if convo[0]['role'] == 'user':
+      convo[0]['content'] = system_prompt + convo[0]['content']
+    else:
+      convo.insert(0, {'role': 'user', 'content': system_prompt})
 
     formatted_input = tokenizer.apply_chat_template(convo, tokenize=False)
     encoded = tokenizer(formatted_input, return_tensors='pt')
     if len(encoded['input_ids'][0]) <= max_length:
-      # print(json.dumps(convo,  indent=2))
       return encoded;
     else:
       convo = convo[2:]
@@ -71,8 +70,10 @@ class MistralModel:
     self.model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, torch_dtype=torch.float16, device_map="auto")
     self.model.to(device)
 
-  def infer(self, data):
-    convo = json.loads(data)
+  def infer(self, payload):
+    data = json.loads(payload)
+    convo = data['convo']
+
     encoded = tokenize_with_limits(self.tokenizer, convo, 1024).to(device)
 
     outputs = self.model.generate(encoded['input_ids'], attention_mask=encoded['attention_mask'], pad_token_id=self.tokenizer.eos_token_id, max_new_tokens=120, do_sample=True, temperature=0.9, top_k=50, top_p=0.9, num_return_sequences=1)
