@@ -85,12 +85,12 @@ defmodule HiveWorker.Connection do
 
   defp handle_message(%{"action" => "ping"}, _socket, state), do: {:ok, state}
 
-  defp handle_message(msg=%{"action" => "inference", "message" => message}, _socket, state) do
+  defp handle_message(msg=%{"action" => "inference", "message" => message, "user_id" => user_id, "message_id" => message_id}, _socket, state) do
     # Lager.info "Received: #{inspect(message)}"
 
     {:ok, response, length} = HiveWorker.PythonBridge.infer(message)
     response = List.to_string(response)
-    message = %{action: "response", message: %{response: response, length: length}}
+    message = %{action: "response", message: %{response: response, length: length}, user_id: user_id, message_id: message_id}
     send :connection_manager, {:send_msg, message}
     {:ok, state}
   end
