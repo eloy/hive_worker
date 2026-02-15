@@ -14,7 +14,7 @@ defmodule HiveWorker.MixProject do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger, :lager, :poison, :ssl, :erlport],
+      extra_applications: [:logger, :lager, :poison, :ssl, :erlport, :hackney],
       mod: {HiveWorker.Application, []}
     ]
   end
@@ -26,7 +26,8 @@ defmodule HiveWorker.MixProject do
       {:exlager, github: "khia/exlager"},
       {:poison, "~> 3.1"},
       {:yaml_elixir, "~> 2.9"},
-      {:erlport, "~> 0.10.1"}
+      {:erlport, "~> 0.10.1"},
+      {:hackney, "~> 1.23"},
     ]
   end
 end
