@@ -7,11 +7,9 @@ defmodule HiveWorker.Application do
 
   @impl true
   def start(_type, _args) do
-    {:ok, config} = read_config()
-
     children = [
       {Task.Supervisor, name: HiveWorker.TaskSupervisor},
-      %{id: Connection, start: {HiveWorker.ConnectionManager, :start_link, [config]}},
+      %{id: Connection, start: {HiveWorker.ConnectionManager, :start_link, []}},
       # %{id: PythonBridge, start: {HiveWorker.PythonBridge, :start_link, [config]}}
     ]
 
@@ -19,10 +17,5 @@ defmodule HiveWorker.Application do
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: HiveWorker.Supervisor]
     Supervisor.start_link(children, opts)
-  end
-
-  defp read_config do
-    config_file = Application.get_env(:hive_worker, :config_file)
-    YamlElixir.read_from_file(config_file)
   end
 end
