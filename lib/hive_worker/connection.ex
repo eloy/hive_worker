@@ -1,5 +1,5 @@
 defmodule HiveWorker.Connection do
-  require Lager
+  require Logger
 
   @watchdog_delay 10000
   @module Application.get_env(:hive_worker, :module)
@@ -8,7 +8,7 @@ defmodule HiveWorker.Connection do
   defstruct manager: nil, last_seen: nil
 
   def start(manager, server_address, server_port) do
-    Lager.debug "Starting #{@server} #{@port} #{@cacert_file}"
+    Logger.debug "Starting #{@server} #{@port} #{@cacert_file}"
     state = %__MODULE__{manager: manager}
     connect(state, server_address, server_port)
   end
@@ -18,14 +18,14 @@ defmodule HiveWorker.Connection do
     case :ssl.connect(String.to_charlist(server_address), server_port, [:binary, packet: 2, active: true, reuseaddr: true, verify: :verify_none], :infinity) do
       {:ok, socket} -> setup_session(socket, state)
       {:error, cause} ->
-        Lager.error "Connection Error: #{inspect(cause)}"
+        Logger.error "Connection Error: #{inspect(cause)}"
         send(state.manager, {:connection_error, cause})
         :error
     end
   end
 
   defp setup_session(socket, state) do
-    Lager.debug "Connected"
+    Logger.debug "Connected"
     send(state.manager, :connected)
     watchdog_ping(socket, state)
     connection_loop(socket, state);
@@ -34,10 +34,10 @@ defmodule HiveWorker.Connection do
   defp connection_loop(socket, state) do
     receive do
       {:ssl, _socket, message} ->
-        # Lager.info "message received #{inspect(data)}"
+        # Logger.info "message received #{inspect(data)}"
         case Poison.decode(message) do
           {:error, error} ->
-            Lager.error "Invalid message received: #{message} #{inspect(error)}"
+            Logger.error "Invalid message received: #{message} #{inspect(error)}"
             connection_loop(socket, state)
 
           {:ok, data} ->
@@ -48,11 +48,11 @@ defmodule HiveWorker.Connection do
         connection_loop(socket, state)
 
       {:ssl_closed, cause} ->
-        Lager.debug "ssl_closed"
+        Logger.debug "ssl_closed"
         Process.exit(self(), :ssl_error)
 
       {:ssl_error, _} ->
-        Lager.error "ssl error"
+        Logger.error "ssl error"
 
       {:send_msg, msg} ->
         :ok = send_msg(socket, msg)
@@ -65,7 +65,7 @@ defmodule HiveWorker.Connection do
         end
 
       other ->
-        Lager.debug "Other: #{inspect(other)}"
+        Logger.debug "Other: #{inspect(other)}"
         connection_loop(socket, state)
     end
   end
@@ -81,7 +81,7 @@ defmodule HiveWorker.Connection do
         {:ok, state}
 
       nil ->
-        Lager.error("Can't execute task #{inspect(message)}")
+        Logger.error("Can't execute task #{inspect(message)}")
         {:ok, state}
     end
   end
@@ -92,7 +92,7 @@ defmodule HiveWorker.Connection do
   end
 
   defp watchdog_ping(socket, state) do
-    # Lager.info "Sending watchdog message"
+    # Logger.info "Sending watchdog message"
     case send_msg socket, %{action: :ping} do
       :ok -> Process.send_after self(), :watchdog_ping, @watchdog_delay
       _ -> :disconnected

@@ -1,5 +1,5 @@
 defmodule HiveWorker.ConnectionManager do
-  require Lager
+  require Logger
   use GenServer
   import Supervisor.Spec
 
@@ -13,7 +13,7 @@ defmodule HiveWorker.ConnectionManager do
   @server_port Application.get_env(:hive_worker, :server_port)
 
   def start_link() do
-    # Lager.info("Module: #{inspect(module)}")
+    # Logger.info("Module: #{inspect(module)}")
     GenServer.start_link(__MODULE__, :ok, name: @server_name)
   end
 
@@ -52,7 +52,7 @@ defmodule HiveWorker.ConnectionManager do
   end
 
   def handle_info({:connection_error, cause}, state) do
-    Lager.info "Connection error"
+    Logger.info "Connection error"
     state = %{state | last_error: :connection_error}
     # reconnect_after(@reconnect_timeout)
     {:noreply, state}
@@ -64,7 +64,7 @@ defmodule HiveWorker.ConnectionManager do
   end
 
   def handle_info({:DOWN, ref, :process, _pid, reason}, state) do
-    Lager.info "Connection down #{inspect(reason)}"
+    Logger.info "Connection down #{inspect(reason)}"
     reconnect_after(3000)
     state = %{state | connection: nil}
     {:noreply, state}
