@@ -52,7 +52,7 @@ defmodule HiveWorker.ConnectionManager do
   end
 
   def handle_info({:connection_error, cause}, state) do
-    Logger.info "Connection error"
+    Logger.error "Connection error: #{inspect cause}"
     state = %{state | last_error: :connection_error}
     # reconnect_after(@reconnect_timeout)
     {:noreply, state}

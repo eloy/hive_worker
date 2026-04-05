@@ -8,7 +8,7 @@ defmodule HiveWorker.Connection do
   defstruct manager: nil, last_seen: nil
 
   def start(manager, server_address, server_port) do
-    Logger.debug "Starting #{@server} #{@port} #{@cacert_file}"
+    Logger.debug "Starting connection #{server_address} #{server_port}"
     state = %__MODULE__{manager: manager}
     connect(state, server_address, server_port)
   end
