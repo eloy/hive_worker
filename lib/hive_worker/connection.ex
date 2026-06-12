@@ -3,7 +3,7 @@ defmodule HiveWorker.Connection do
 
   @watchdog_delay 10000
   @module Application.get_env(:hive_worker, :module)
-  @task_timeout Application.get_env(:hive_worker, :task_timeout) || 10000
+  @task_timeout Application.get_env(:hive_worker, :task_timeout) || :infinity
 
   defstruct manager: nil, last_seen: nil
 
